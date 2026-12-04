@@ -8,14 +8,18 @@ format_static_table <- function(data, type = c("trend", "hb", "scot", "submissio
   
   table <- data %>%
     # Align data columns right
-    kable(align = c("l", rep("r", ncol(data) - 1))) %>%
+    kable(
+      format = "html",
+      align = c("l", rep("r", ncol(data) - 1)),
+      escape = FALSE
+    ) %>%
     # Width control
     kable_styling(full_width = full_width) %>%
     # Make key column bold
     column_spec(1, bold = bold_key) %>%
     # Make Scotland row bold
     row_spec(nrow(data), bold = bold_row)
-  
+
   if (type == "trend"){
     table %>%
       # Make striped

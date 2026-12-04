@@ -4,7 +4,6 @@ PDS Pathways
 ```{r none-data}
 
 pds_none <- pds %>% filter(demog == "none")
-pds_none_ldp <- pds_none %>% filter(fy %in% full_years)
 
 ```
 
@@ -327,7 +326,7 @@ Row {.tabset data-height=800}
 
 # Dummy Data (Standard Not Met)
 not_met_df <- SharedData$new(
-  pds_none_ldp,
+  pds_none,
   key = ~fy,
   group = "notmet")
 
@@ -359,7 +358,7 @@ mi_table(pds, table = "pathway", measure = "not_met", dropdown_grp = "notmet", h
 
 # Dummy Data (PDS Ongoing)
 ongoing_df <- SharedData$new(
-  pds_none_ldp %>% filter(!fy %in% finalised_years),
+  pds_none %>% filter(!fy %in% finalised_years),
   key = ~fy,
   group = "ongoing")
 
@@ -391,7 +390,7 @@ mi_table(pds, table = "pathway", measure = "ongoing", dropdown_grp = "ongoing", 
 
 # Dummy Data (Exempt)
 exempt_df <- SharedData$new(
-  pds_none_ldp,
+  pds_none,
   key = ~fy,
   group = "exempt")
 

@@ -10,7 +10,7 @@ plot_trend_demog <- function(
     colours <- c("#6B5C85", "#0078D4", "#1E7F84")
     demog_text <- "Age Group: "
   } else if (demog == "sex") {
-    colours <- c("#3F3685", "#9B4393")
+    colours <- c("Male" = "#3F3685", "Female" = "#9B4393")
     demog_text <- "Gender: "
   } else if (demog == "simd") {
     colours <- c("#0062AD", "#0078D4", "#3393DD", "#80BCEA", "#B3D7F2")
@@ -40,7 +40,14 @@ plot_trend_demog <- function(
     geom_line() +
     labs(title = "", x = "", y = str_replace(measure_text, ": ", ""), 
          colour = NULL, linetype = NULL) +
-    scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
+    scale_y_continuous(
+      limits = c(0, NA),
+      expand = expansion(mult = c(0, 0.05)),
+      labels = if (measure == "perc_met") {
+        function(x) paste0(x, "%")
+      } else {
+        waiver()
+      }) +
     scale_x_discrete(breaks = everyother) +
     scale_colour_manual(values = colours) +
     scale_linetype_manual(values = c(

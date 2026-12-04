@@ -11,6 +11,11 @@
 scot_data <- subpage_data %>% 
   filter(name == "scot")
 
+ref <- format(scot_data$referrals, big.mark = ",")
+diag <- format(scot_data$diagnoses, big.mark = ",")
+ldp_num <- format(scot_data$met + scot_data$exempt, big.mark = ",")
+ldp_den <- format(scot_data$met + scot_data$exempt + scot_data$not_met, big.mark = ",")
+
 # Determine if year is complete
 complete_year <- if_else(sel_fy == max_fy & qt != 4, FALSE, TRUE)
 
@@ -20,6 +25,21 @@ qt_text <- case_when(
   qt == 1 ~ "- Q1",
   TRUE ~ paste0("- Q1-", qt)
 )
+
+# Helper function to list years up to the current year
+list_years <- function(start_year, italics = TRUE){
+  year_list <- sprintf("%d/%02d", start_year:(as.integer(fy) - 1),
+         ((start_year + 1):(as.integer(fy))) %% 100)
+  if(isTRUE(italics)){
+    paste0(
+    paste(sprintf("*%s*", head(year_list, -1)), collapse = ", "), " and ",
+    sprintf("*%s*", tail(year_list, 1)))
+  } else {
+    paste0(
+    paste(sprintf(head(year_list, -1)), collapse = ", "), " and ",
+    sprintf(tail(year_list, 1)))
+  }
+}
 
 ################################################################################.
 # General Notes ----
@@ -40,7 +60,13 @@ completeness_text <- case_when(
   TRUE ~ 
     paste0("The figures shown for ", sel_fy, " are currently provisional and subject to change in future versions of this report.")
 )
-  
+
+# Text to explain incidence calculations
+incidence_text <- case_when(
+  str_sub(sel_fy, 1, 4) > "2020" && sel_fy %in% full_years ~
+    paste0(" **Please note:** In December 2016, the Scottish Government published a report: [Estimated and Projected Diagnosis Rates for Dementia in Scotland 2014-2020](https://www.gov.scot/publications/estimated-projected-diagnosis-rates-dementia-scotland-2014-2020/){target='_blank'}. For financial years ", list_years(2021), ", the rates referenced in the report were used to create national, age specific rates of dementia incidence per 1,000 population which were then applied to the National Records of Scotland (NRS) Mid-2021 (rebased), Mid-2022 and Mid-2023 Population Estimates to obtain the incidence estimates for 2021/22, 2022/23 and 2023/24. Population projections have been used to derive the incidence estimates for ", list_years(2024, italics = FALSE), "."),
+  TRUE ~ paste0(""))
+
 ################################################################################.
 # Data Quality Notes ----
 ################################################################################.
@@ -55,8 +81,8 @@ ac_text <- case_when(
 tay_text <- case_when(
   sel_fy %in% c("2018/19", "2019/20") ~
     paste0(" **Please note:** *NHS Tayside experienced challenges in capturing and reporting on electronic system data within Perth & Kinross over the period 2018/19 to 2019/20. Despite local work undertaken to uncover the missing data, it has not been possible to fill this gap. Subsequent measures put in place have successfully allowed NHS Tayside to improve on data reporting from 2019 onwards.*"),
-  sel_fy %in% c("2023/24", "2024/25", "2025/26") ~
-    paste0(" **Please note:** *PHS have identified issues with the data submitted by NHS Tayside for 2023/24, 2024/25 and 2025/26, which has resulted in some records showing as incorrectly having met the standard. NHS Tayside has informed PHS that these data issues will be rectified once they have completed the migration to a new IT system. Due to the IT migration NHS Tayside have been unable to submit data from all areas for 2025/26 Q3 and Q4.*"), 
+  sel_fy %in% c("2023/24", "2024/25", "2025/26", "2026/27") ~
+    paste0(" **Please note:** *PHS have identified issues with the data submitted by NHS Tayside for 2023/24, 2024/25 and 2025/26, which has resulted in some records showing as incorrectly having met the standard. NHS Tayside has informed PHS that these data issues will be rectified once they have completed the migration to a new IT system. Due to the IT migration NHS Tayside have been unable to submit data from all areas for 2025/26 Q3 and Q4 and 2026/27 Q1 and Q2.*"), 
   TRUE ~ paste0(""))
   
 # Data quality notes - Orkney
@@ -147,6 +173,8 @@ Row
 
 `r completeness_text`
 
+`r incidence_text`
+
 `r ac_text`
 
 `r tay_text`
@@ -172,7 +200,7 @@ flexdashboard::valueBox(
 
 `r ifelse(complete_year == TRUE, "### <span style='color:CornflowerBlue'>**How is this figure calculated?**</span>", "")`
 
-`r ifelse(complete_year == TRUE, glue("A total of <span style='color:CornflowerBlue'>**{format(scot_data$referrals, big.mark = ",")}**</span> referrals were made to post-diagnostic support. This is divided by <span style='color:CornflowerBlue'>**{format(scot_data$diagnoses, big.mark = ",")}**</span>, the estimated number of people newly diagnosed with dementia."), "")`
+`r ifelse(complete_year == TRUE, glue("A total of <span style='color:CornflowerBlue'>**{ref}**</span> referrals were made to post-diagnostic support. This is divided by <span style='color:CornflowerBlue'>**{diag}**</span>, the estimated number of people newly diagnosed with dementia."), "")`
 
 Row `r if(complete_year == FALSE)"{.hidden}"`
 ----------------------------------------------------------------------
@@ -189,7 +217,7 @@ flexdashboard::valueBox(
 
 `r ifelse(complete_year == TRUE, "### <span style='color:CornflowerBlue'>**How is this figure calculated?**</span>", "")`
 
-`r ifelse(complete_year == TRUE, glue("<span style='color:CornflowerBlue'>**{format(scot_data$met + scot_data$exempt, big.mark = ",")}**</span> referrals either met or were exempt from the LDP standard. This is divided by <span style='color:CornflowerBlue'>**{format(scot_data$met + scot_data$exempt + scot_data$not_met, big.mark = ",")}**</span>, the total number of referrals (excluding those whose support is ongoing)."), "")`
+`r ifelse(complete_year == TRUE, glue("<span style='color:CornflowerBlue'>**{ldp_num}**</span> referrals either met or were exempt from the LDP standard. This is divided by <span style='color:CornflowerBlue'>**{ldp_den}**</span>, the total number of referrals (excluding those whose support is ongoing)."), "")`
 
 Row {.data-height=1000}
 ----------------------------------------------------------------------

@@ -143,7 +143,11 @@ if(exists("pub_date")){
     extract_fin_year()
   
   latest_fy  <- tail(fy_in_pub, 1)
-  revised_fy <- tail(fy_in_pub, 2)
+  revised_fy <- tail(fy_in_pub, 2)[1]
+  next_fy <- paste0(
+    as.numeric(substr(latest_fy, 1, 4)) + 1,
+    "/",
+    substr(as.numeric(substr(latest_fy, 1, 4)) + 2, 3, 4))
   test_output <- FALSE
 }
 

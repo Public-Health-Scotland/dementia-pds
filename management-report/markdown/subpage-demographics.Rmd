@@ -3,7 +3,7 @@ Age Groups {data-navmenu="Demographics"}
 
 ```{r age-data}
 
-pds_age <- pds %>% filter(demog == "age")
+pds_age <- pds %>% filter(demog == "age", referrals > 0)
 pds_age_ldp <- pds_age %>% filter(fy %in% full_years)
 
 ```
@@ -214,8 +214,8 @@ age_trend_plot <- plot_trend_demog(
   data = rates_df_age_trend, 
   demog = "age_grp_2", 
   measure = "rate",
-  scales = "free_y", 
-  facet_space = -5)
+  scales = "free_y",
+  facet_space = 2)
 
 # Layout
 bscols(widths = 12, div(style = css(width="98%", height="330px"), age_trend_plot))
@@ -445,8 +445,7 @@ bscols(widths = 12, div(style = css(height="30px"), plot_legend_demog(legend_dat
 age_trend_plot_outcomes <- plot_trend_demog(
   data = outcomes_df_age_trend, 
   demog = "age_grp_2", 
-  measure = "perc_met",
-  facet_space = -5)
+  measure = "perc_met")
 
 # Layout
 bscols(widths = 12, div(style = css(width="98%", height="330px"), age_trend_plot_outcomes))
@@ -465,7 +464,7 @@ Gender {data-navmenu="Demographics"}
 
 ```{r sex-data}
 
-pds_sex <- pds %>% filter(demog == "sex")
+pds_sex <- pds %>% filter(demog == "sex", referrals > 0)
 pds_sex_ldp <- pds_sex %>% filter(fy %in% full_years)
 
 ```
@@ -566,7 +565,8 @@ plot_bar_demog(
   data = rates_df_sex_ijb, 
   x = "geog", 
   y = "rate", 
-  demog = "sex")
+  demog = "sex",
+  autorange = FALSE)
 
 ```
 
@@ -620,7 +620,8 @@ plot_bar_demog(
   data = rates_df_sex_hb, 
   x = "geog", 
   y = "rate", 
-  demog = "sex")
+  demog = "sex",
+  autorange = FALSE)
 
 ```
 
@@ -924,7 +925,7 @@ Deprivation (SIMD) {data-navmenu="Demographics"}
 
 ```{r simd-data}
 
-pds_simd <- pds %>% filter(demog == "simd")
+pds_simd <- pds %>% filter(demog == "simd", referrals > 0)
 pds_simd_ldp <- pds_simd %>% filter(fy %in% full_years)
 
 ```

@@ -8,6 +8,7 @@ output:
     cover_subtitle: "Performance against the Local Delivery Plan Standard, 2023/24"
     cover_date: "21 July 2026"
     toc_depth: 3
+    pandoc_args: "--resource-path=/conf/dementia"
 ---
 
 ```{r setup, include = FALSE}
@@ -26,12 +27,6 @@ pub_date_url <- paste0(
 
 # Set first financial year
 first_fy <- extract_fin_year(start_date)
-
-# Set next financial year
-next_fy <- paste0(
-  as.numeric(substr(latest_fy, 1, 4)) + 1,
-  "/",
-  substr(as.numeric(substr(latest_fy, 1, 4)) + 2, 3, 4))
 
 ```
 
@@ -76,7 +71,7 @@ create_list <- function(data, loop_col, pull_col, ...) {
 
 # Load Data --------------------------------------------------------------------
 
-# MI LDP Data (code/02_calculate-measures.R)
+# MI LDP Data (code/03_process-data.R)
 ldp_data <- read_rds(
   get_mi_data_path(
     type = "ldp_data", 
@@ -86,11 +81,9 @@ ldp_data <- read_rds(
     test_output = test_output)) %>%
   filter(fy %in% c(fy_in_pub, next_fy)) %>%
   mutate(sex = substring(sex, 4),
-         health_board = str_sub(health_board, 3, -1),
-         ijb = str_sub(ijb, 11, -1),
          ldp = ifelse(ijb == "Aberdeen City" & fy %in% c("2019/20", "2020/21"), "Aberdeen", ldp))
 
-# MI Error Data (code/01_data-preparation.R)
+# MI Error Data (code/02_clean-data.R)
 error_data <- read_rds(
   get_mi_data_path(
     type = "error_data", 
@@ -100,7 +93,7 @@ error_data <- read_rds(
     test_output = test_output)) %>%
   filter(fy %in% c(fy_in_pub, next_fy))
 
-# MI Query Data (code/01_data-preparation.R)
+# MI Query Data (code/02_clean-data.R)
 query_data <- read_rds(
   get_mi_data_path(
     type = "query_data", 
@@ -110,7 +103,7 @@ query_data <- read_rds(
     test_output = test_output)) %>%
   filter(fy %in% c(fy_in_pub, next_fy))
 
-# MI Query/Error Data (code/01_data-preparation.R)
+# MI Query/Error Data (code/02_clean-data.R)
 query_error_data <- read_rds(
   get_mi_data_path(
     type = "query_error_data", 
@@ -120,16 +113,14 @@ query_error_data <- read_rds(
     test_output = test_output)) %>%
   filter(fy %in% c(fy_in_pub, next_fy))
     
-# Population Data (code/02_data-prep_population_files.R)
+# Population Data (code/01_update-lookups.R)
 pop_data <- read_rds(
-  get_pop_lookup_path()) %>%
-  mutate(fy = paste0(year, "/", substr(as.integer(year) + 1, 3, 4))) %>%
-  filter(fy %in% c(fy_in_pub, next_fy),
-         !age_grp %in% c("All", "59 and Under", "60 to 64"),
-         age_grp_2 == "All",
-         sex == "All") %>%
+  get_lookup_path("pop")) %>%
+  filter(
+    fy %in% c(fy_in_pub, next_fy),
+    age <= 64) %>%
   group_by(geog, fy) %>%
-  summarise(pop_est = sum(pop_est), .groups = "drop")
+  summarise(pop_est = sum(population_estimate), .groups = "drop")
 
 # Expected Diagnoses Data
 exp <- read_csv(
@@ -506,21 +497,20 @@ simd_ldp_trend <- glue(
 ```{r load-figs, echo = FALSE, message = FALSE, warning = FALSE, error = FALSE}
 
 # Load Figures -----------------------------------------------------------------
-
-fig_c1 <- get_pub_figures_path(type = "c1", pub_date = pub_date, test_output = test_output)
-fig_c2 <- get_pub_figures_path(type = "c2", pub_date = pub_date, test_output = test_output)
-fig_c3 <- get_pub_figures_path(type = "c3", pub_date = pub_date, test_output = test_output)
-fig_c4 <- get_pub_figures_path(type = "c4", pub_date = pub_date, test_output = test_output)
-fig_c5 <- get_pub_figures_path(type = "c5", pub_date = pub_date, test_output = test_output)
-fig_c6 <- get_pub_figures_path(type = "c6", pub_date = pub_date, test_output = test_output)
-fig_c7 <- get_pub_figures_path(type = "c7", pub_date = pub_date, test_output = test_output)
-fig_c8 <- get_pub_figures_path(type = "c8", pub_date = pub_date, test_output = test_output)
-fig_c9 <- get_pub_figures_path(type = "c9", pub_date = pub_date, test_output = test_output)
-fig_c10 <- get_pub_figures_path(type = "c10", pub_date = pub_date, test_output = test_output)
-fig_c11 <- get_pub_figures_path(type = "c11", pub_date = pub_date, test_output = test_output)
-fig_c12 <- get_pub_figures_path(type = "c12", pub_date = pub_date, test_output = test_output)
-fig_c13 <- get_pub_figures_path(type = "c13", pub_date = pub_date, test_output = test_output)
-fig_c14 <- get_pub_figures_path(type = "c14", pub_date = pub_date, test_output = test_output)
+fig_c1 <- get_pub_figures_path(type = "ref_hb", pub_date = pub_date, test_output = test_output)
+fig_c2 <- get_pub_figures_path(type = "ldp_hb", pub_date = pub_date, test_output = test_output)
+fig_c3 <- get_pub_figures_path(type = "ldp_ijb", pub_date = pub_date, test_output = test_output)
+fig_c4 <- get_pub_figures_path(type = "ref_age", pub_date = pub_date, test_output = test_output)
+fig_c5 <- get_pub_figures_path(type = "ldp_age", pub_date = pub_date, test_output = test_output)
+fig_c6 <- get_pub_figures_path(type = "ref_simd", pub_date = pub_date, test_output = test_output)
+fig_c7 <- get_pub_figures_path(type = "ldp_simd", pub_date = pub_date, test_output = test_output)
+fig_c8 <- get_pub_figures_path(type = "ref_trend", pub_date = pub_date, test_output = test_output)
+fig_c9 <- get_pub_figures_path(type = "rate_trend", pub_date = pub_date, test_output = test_output)
+fig_c10 <- get_pub_figures_path(type = "ref_sex", pub_date = pub_date, test_output = test_output)
+fig_c11 <- get_pub_figures_path(type = "ldp_sex", pub_date = pub_date, test_output = test_output)
+fig_c12 <- get_pub_figures_path(type = "wait_hb", pub_date = pub_date, test_output = test_output)
+fig_c13 <- get_pub_figures_path(type = "wait_ijb", pub_date = pub_date, test_output = test_output)
+fig_c14 <- get_pub_figures_path(type = "wait_trend", pub_date = pub_date, test_output = test_output)
 fig_summary <- get_pub_figures_path(type = "summary", pub_date = pub_date, test_output = test_output)
 
 ```

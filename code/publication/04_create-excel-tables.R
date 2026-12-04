@@ -20,10 +20,9 @@ source(here::here("code", "publication", "00_setup-pub-environment.R"))
 ### 2 - Load data ----
 ################################################################################.
 
-pds <-read_rds(
+pub_data <- read_rds(
   get_pub_data_path(
-    pub_date = pub_date,
-    test_output = test_output))
+    pub_date = pub_date))
 
 expected <- read_csv(get_exp_diagnoses_path()) %>%
   select(-health_board)
@@ -34,23 +33,23 @@ expected <- read_csv(get_exp_diagnoses_path()) %>%
 
 excel_data <- bind_rows(
   # Health Board
-  pds %>%
+  pub_data %>%
     group_by(fy, category = "geog", category_split = health_board) %>%
     summarise(across(complete:denominator, sum), .groups = "drop"),
   # IJB
-  pds %>%
+  pub_data %>%
     group_by(fy, category = "geog", category_split = ijb) %>%
     summarise(across(complete:denominator, sum), .groups = "drop"),
   # Scotland
-  pds %>% 
+  pub_data %>% 
     group_by(fy, category = "geog", category_split = "Scotland") %>%
     summarise(across(complete:denominator, sum), .groups = "drop"),
   # Age Group
-  pds %>% 
+  pub_data %>% 
     group_by(fy, category = "age", category_split = age_grp) %>%
     summarise(across(complete:denominator, sum), .groups = "drop"),
   # SIMD
-  pds %>% 
+  pub_data %>% 
     group_by(fy, category = "simd", category_split = simd) %>%
     summarise(across(complete:denominator, sum), .groups = "drop")
   ) %>%

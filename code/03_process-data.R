@@ -121,7 +121,13 @@ pds <- pds %>% mutate(
     date_of_initial_first_contact < diag_12 &
       end_date < pds_12 &
       is.na(termination_or_transition_date)
-    ~ "ongoing - Still receiving PDS and less than 12 months since first contact")
+    ~ "ongoing - Still receiving PDS and less than 12 months since first contact"),
+  
+  # Flag if contact date is before diagnosis date
+  contact_before_diag = case_when(
+    date_of_initial_first_contact < dementia_diagnosis_confirmed_date ~ 1,
+    TRUE ~ 0
+  )
 )
 
 ################################################################################.
@@ -178,10 +184,6 @@ pds <- pds %>% mutate(
 
 pds <- pds %>%
   mutate(
-    # Flag if contact date is before diagnosis date
-    contact_before_diag = case_when(
-      date_of_initial_first_contact < dementia_diagnosis_confirmed_date ~ 1,
-      TRUE ~ 0),
     # Remove health board and ijb codes
     ijb = str_sub(ijb, 11, -1),
     health_board = str_sub(health_board, 3, -1)) %>%

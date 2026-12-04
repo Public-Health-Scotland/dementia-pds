@@ -1,4 +1,4 @@
-plot_bar_demog <- function(data, x, y, demog) {
+plot_bar_demog <- function(data, x, y, demog, autorange = TRUE) {
   
   # Get underlying data for calculations
   raw_data <- if (inherits(data, "SharedData")) {
@@ -10,7 +10,7 @@ plot_bar_demog <- function(data, x, y, demog) {
   colours <- if (demog == "simd") {
     c("#0062AD", "#0078D4", "#3393DD", "#80BCEA", "#B3D7F2")
   } else if (demog == "sex") {
-    c("#3F3685", "#9B4393")
+    c("Male" = "#3F3685", "Female" = "#9B4393")
   } else if (demog == "age_grp_2") {
     c("#6B5C85", "#0078D4", "#1E7F84")
   }
@@ -66,6 +66,7 @@ plot_bar_demog <- function(data, x, y, demog) {
           xaxis = list(
             title = "",
             showline = FALSE,
+            autorange = TRUE,
             linecolor = "#b3b3b3",
             categoryorder = "array",
             categoryarray = c(
@@ -81,6 +82,7 @@ plot_bar_demog <- function(data, x, y, demog) {
             } else {
               ""
             },
+            autorange = autorange,
             linecolor = "#b3b3b3",
             titlefont = list(size = 16)
           )

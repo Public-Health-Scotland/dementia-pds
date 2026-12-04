@@ -30,16 +30,21 @@ render_check <- function(input, output_file, menu_input = 2, ...) {
   # If the file does not exist or user input is 1, render the report
   # The report is first rendered to /conf/dementia as a work-around since phs_report_docx errors when the file path contains "&"
   if (!fs::file_exists(output_file) | menu_input == 1) {
+    
+    temp_file <- "/conf/dementia/temp.docx"
+    
     rmarkdown::render(
       input = input,
-      output_file = "/conf/dementia/temp.docx")
+      output_file = temp_file,
+      ...
+    )
     
     if (fs::file_exists(output_file)) {
       fs::file_delete(output_file)
     }
     
     fs::file_move(
-      "/conf/dementia/temp.docx",
+      temp_file,
       output_file
     )
   }

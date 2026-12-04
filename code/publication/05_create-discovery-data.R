@@ -20,16 +20,15 @@ source(here::here("code", "publication", "00_setup-pub-environment.R"))
 ### 2 - Load data ----
 ################################################################################.
 
-pds <-read_rds(
+pub_data <- read_rds(
   get_pub_data_path(
-    pub_date = pub_date,
-    test_output = test_output))
+    pub_date = pub_date))
 
 ################################################################################.
 ### 3 - Restructure data ----
 ################################################################################.
 
-discovery <- pds %>%
+discovery <- pub_data %>%
   group_by(fy, health_board) %>%
   summarise(across(c(numerator, denominator), sum), .groups = "drop") %>%
   group_by(fy) %>%

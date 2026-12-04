@@ -17,15 +17,7 @@ qt <- 2
 #           collated file and boards are still submitting or correcting data.
 #  - FALSE: Use this when the Data Management Team provide a finalised version of  
 #           the collated file and no more changes will be made.
-test_output <- TRUE
+test_output <- FALSE
 
 # Source setup script
 source(here::here("code/00_setup-environment-code.R"))
-
-################################################################################.
-# This will run all scripts to prepare data and create MI report
-# DO NOT LEAVE UNCOMMENTED
-# for (file in list.files("code")[3:7]){
-#   source(paste0("code/", file))
-# }
-################################################################################.

@@ -37,10 +37,14 @@ pds <- read_rds(
     qt = qt,
     test_output = test_output)) %>%
   mutate(
+    # Set geography as factor
     geog = factor(geog, levels = c("Scotland", setdiff(unique(geog), "Scotland"))),
-    refs = ifelse(fy %in% finalised_years, referrals, met + not_met + exempt),
+    # Total referrals excluding ongoing
+    ref_excl_ong = ifelse(fy %in% finalised_years, referrals, met + not_met + exempt),
+    # Remove some Aberdeen City Values for 19/20 and 20/21
     perc_met = ifelse(
-      geog == "Aberdeen City" & fy %in% c("2019/20", "2020/21") & demog != "none", NA, perc_met))
+      geog == "Aberdeen City" & fy %in% c("2019/20", "2020/21") & demog != "none", NA, perc_met),
+    across(c(perc_allocated, perc_contacted, diagnosis_to_referral, referral_to_allocation, allocation_to_contact, diagnosis_to_contact), ~ if_else(geog == "Aberdeen City" & fy %in% c("2019/20", "2020/21"), NA, .x)))
                   
 # Monthly referrals (output from 03_process-data.R)
 monthly_referrals <- read_rds(
@@ -122,12 +126,18 @@ simd_pop_data_from <- as.character(lookup_info %>% filter(lookup == "simd_popula
 simd_pop_data_to <- lookup_info %>% filter(lookup == "simd_population") %>% pull(carried_to)
 
 # Helper function to list years up to the current year
-list_years <- function(start_year){
+list_years <- function(start_year, italics = TRUE){
   year_list <- sprintf("%d/%02d", start_year:(as.integer(fy) - 1),
          ((start_year + 1):(as.integer(fy))) %% 100)
-  paste0(
+  if(isTRUE(italics)){
+    paste0(
     paste(sprintf("*%s*", head(year_list, -1)), collapse = ", "), " and ",
     sprintf("*%s*", tail(year_list, 1)))
+  } else {
+    paste0(
+    paste(sprintf(head(year_list, -1)), collapse = ", "), " and ",
+    sprintf(tail(year_list, 1)))
+  }
 }
 
 # Legend for demographic trend plots
@@ -234,9 +244,11 @@ Row
 
 **NHS Grampian** - Due to changes in service provider the figures for Aberdeen City in *2019/20* and *2020/21* have been affected. NHS Grampian have reported that they have had issues in providing all records from all areas in 2026/27 and are working to provide a full set of records for 2026/27 in future quarterly submissions.
 
-**NHS Tayside** – Due to local IT system issues the figures for *2018/19* and *2019/20* have been affected. PHS have identified issues with the data submitted by NHS Tayside for *2023/24*, *2024/25* and *2025/26*, which has resulted in some records showing as incorrectly having met the standard. NHS Tayside has informed PHS that these data issues will be rectified once they have completed the migration to a new IT system. Due to the IT migration NHS Tayside have been unable to submit data from all areas for *2025/26 Q3 and Q4* and *2026/27 Q1*.
+**NHS Tayside** – Due to local IT system issues the figures for *2018/19* and *2019/20* have been affected. PHS have identified issues with the data submitted by NHS Tayside for *2023/24*, *2024/25* and *2025/26*, which has resulted in some records showing as incorrectly having met the standard. NHS Tayside has informed PHS that these data issues will be rectified once they have completed the migration to a new IT system. Due to the IT migration NHS Tayside have been unable to submit data from all areas for *2025/26 Q3 and Q4* and *2026/27 Q1 and Q2*.
 
-**Please note:** In December 2016, the Scottish Government published a report: [2014-2020 Estimated and Projected Diagnosis Rates for Dementia in Scotland](https://www.gov.scot/publications/estimated-projected-diagnosis-rates-dementia-scotland-2014-2020/){target="_blank"}. For financial years `r list_years(2021)` the rates referenced in the report were used to create national, age specific rates of dementia incidence per 1,000 population which were then applied to the National Records of Scotland (NRS) Mid-2021 (rebased), Mid-2022 and Mid-2023 Population Estimates to obtain the incidence estimates for 2021/22, 2022/23 and 2023/24. Population projections have been used to derive the incidence estimates for `r list_years(2024)`.
+**NHS Forth Valley** – PHS have identified one record submitted by NHS Forth Valley for *2026/27* that shows inconsistent dates. The reported dates resulted in this record showing as having met the standard. PHS have queried the dates with the Health Board and are expecting these to be rectified in future submissions.
+
+**Please note:** In December 2016, the Scottish Government published a report: [Estimated and Projected Diagnosis Rates for Dementia in Scotland 2014-2020](https://www.gov.scot/publications/estimated-projected-diagnosis-rates-dementia-scotland-2014-2020/){target="_blank"}. For financial years `r list_years(2021)` the rates referenced in the report were used to create national, age specific rates of dementia incidence per 1,000 population which were then applied to the National Records of Scotland (NRS) Mid-2021 (rebased), Mid-2022 and Mid-2023 Population Estimates to obtain the incidence estimates for 2021/22, 2022/23 and 2023/24. Population projections have been used to derive the incidence estimates for `r list_years(2024, italics = FALSE)`.
 
 METHODOLOGY {.hidden}
 =================================================
@@ -552,7 +564,8 @@ health_boards <- pmap(
 `r paste(knitr::knit_child(text = health_boards), collapse = '')`
 
 <!-- TOTAL REFERRALS - TRENDS & RATES subpage -->
-`r knitr::knit_child("subpage-trends.Rmd")`
+```{r child-trends, child='subpage-trends.Rmd', results='asis'}
+```
 
 <!-- DEMOGRAPHICS subpage-->
 `r knitr::knit_child("subpage-demographics.Rmd")`

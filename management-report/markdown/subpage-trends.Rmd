@@ -293,7 +293,8 @@ rates_plot_ijb <- plot_bar_mi(
   data = rates_df_ijb,
   line_data = rates_df_scot1,
   x = geog,
-  y = rate)
+  y = rate,
+  autorange = FALSE)
 
 # Layout
 bscols(widths = 12, div(style = css(width="98%", height="410px"), rates_plot_ijb))
@@ -347,7 +348,8 @@ rates_plot_hb <- plot_bar_mi(
   data = rates_df_hb,
   line_data = rates_df_scot2,
   x = geog,
-  y = rate)
+  y = rate,
+  autorange = FALSE)
 
 # Layout
 bscols(widths = 12, div(style = css(width="98%", height="410px"), rates_plot_hb))

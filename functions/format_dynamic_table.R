@@ -92,6 +92,7 @@ format_dynamic_table <- function(data,
   datatable_args <- list(
     data = table_data,
     rownames = FALSE, 
+    selection = "none",
     extensions = "FixedColumns",
     options = list(
       pageLength = nrow(data),
@@ -146,7 +147,7 @@ format_dynamic_table <- function(data,
   # Add background
   if (measure == "wait_breakdown"){
     dt <- dt %>%
-      DT::formatStyle(ncol(data) - 1, fontWeight = "bold", backgroundColor = "#E1C7DF")
+      DT::formatStyle(ncol(data), fontWeight = "bold", backgroundColor = "#E1C7DF")
   } 
   
   # Make Scotland row bold

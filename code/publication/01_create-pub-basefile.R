@@ -24,7 +24,7 @@ source(here::here("code", "publication", "00_setup-pub-environment.R"))
 ################################################################################.
 
 # PDS data (output from 03_process-data.R)
-pds <- read_rds(
+ldp <- read_rds(
   get_mi_data_path(
     type = "ldp_data", 
     ext = "rds", 
@@ -36,16 +36,22 @@ pds <- read_rds(
 ### 2 - Restructure data file ----
 ################################################################################.
 
-pds <- pds %>%
+pub_data <- ldp %>%
   # Select only FY to be included in pub
-  filter(fy %in% fy_in_pub) %>%
+  filter(fy %in% c(fy_in_pub, next_fy)) %>%
   rename(ldp_full = ldp) %>%
   mutate(
     # Remove code from gender
     sex = if_else(sex == "Unknown", sex, substring(sex, 4)),
-    ldp = word(ldp_full, 1)) %>% 
+    ldp = word(ldp_full, 1),
+    age_grp = case_when(
+      age_grp == "Unknown" ~ "Unknown",
+      age <= 59 ~ "59 and Under",
+      age >= 90 ~ "90+",
+      TRUE ~ age_grp
+    )) %>% 
   # Aggregate to year level (don't need month breakdown)
-  group_by(health_board, ijb, fy, ldp, ldp_full, age_grp_2, simd, sex) %>%
+  group_by(health_board, ijb, fy, ldp, ldp_full, age_grp, age_grp_2, simd, sex) %>%
   summarise(referrals = n(), .groups = "drop") %>%
   # Restructure
   pivot_wider(
@@ -73,7 +79,7 @@ pds <- pds %>%
 ### 3 - Save file ----
 ################################################################################.
 
-pds %>% 
+pub_data %>% 
   write_file(
     path = get_pub_data_path(
       pub_date = pub_date, 

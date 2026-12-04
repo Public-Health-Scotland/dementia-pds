@@ -18,7 +18,7 @@ rename_columns <- function(data){
     "PDS Ongoing" = "ongoing",
     "Exempt" = "exempt",
     "% Met Standard/Exempt" = "perc_met",
-    "Number of Referrals (excludes PDS Ongoing)" = "refs",
+    "Number of Referrals" = "ref_excl_ong",
     
     # Demographics
     "Age Group" = "age_grp_2",

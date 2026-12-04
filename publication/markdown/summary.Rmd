@@ -3,6 +3,7 @@ output:
   word_document:
     reference_docx: "/conf/dementia/A&I/Outputs/publication/templates/phs-offstats-summary.docx"
     fig_caption: no
+    pandoc_args: "--resource-path=/conf/dementia"
 ---
 
 ```{r setup, include = FALSE}
@@ -12,6 +13,7 @@ output:
 knitr::opts_chunk$set(echo = FALSE, dpi = 300)
 
 source(here::here("code", "publication", "00_setup-pub-environment.R"))
+source(here::here("functions", "format_numbers.R"))
 
 pub_date_url <- paste0(
   "https://publichealthscotland.scot/publications/",
@@ -23,139 +25,28 @@ fig_alttext <- glue(
   "Bar chart showing percentage of referrals who received a minimum of one year's post-diagnostic support by NHS Board in financial year {latest_fy}."
 )
 
-# Function to format percentages
-format_perc <- function(x, dp = 1){
-  x %>%
-    round_half_up(dp) %>%
-    format(nsmall = dp) %>%
-    paste0("%") %>%
-    trimws()
-}
-
-```
-
-```{r set-up, echo = FALSE, message = FALSE, warning = FALSE, error = FALSE}
-
-# Read in data ----
-
-# Publication data
-pds <- read_rds(
-  get_pub_data_path(
-    pub_date = pub_date,
-    test_output = test_output)) %>%
-  filter(ijb != "Unknown" & referrals > 0)
-
-# Expected Diagnoses (Incidence)
-exp <- read_csv(
-  get_exp_diagnoses_path()) %>%
-  select(fy, health_board = health_board_label, diagnoses)
-
-# MI error data 
-err <- read_rds(
-  get_mi_data_path(
-    type = "error_data", 
-    ext = "rds", 
-    fy = fy,
-    qt = qt,
-    test_output = test_output)) %>% 
-  filter(health_board == "Scotland" & fy %in% fy_in_pub) %>%
-  mutate(perc = format_perc(total_errors / records * 100)) %>%
-  select(fy, perc) %>%
-  mutate(text = glue("for {fy} was {perc}"))
-
-# MI waiting times data
-data_wait <- read_rds(
-  get_mi_data_path(
-    type = "wait_data",
-    ext = "rds",
-    fy = fy,
-    qt = qt,
-    test_output = test_output))
-
 # MI final data
-dash_pds <- read_rds(
+summary <- read_rds(
   get_mi_data_path(
     type = "final_data", 
     ext = "rds",
     fy = fy,
     qt = qt,
-    test_output = test_output))
-
-# Population data
-pop_data <- read_rds(
-  get_pop_lookup_path())
-
-# Set next financial year
-next_fy <- paste0(
-  as.numeric(substr(latest_fy, 1, 4)) + 1,
-  "/",
-  substr(as.numeric(substr(latest_fy, 1, 4)) + 2, 3, 4))
-
-```
-
-```{r summary-data, echo = FALSE, message = FALSE, warning = FALSE, error = FALSE}
-
-# Prepare data ----
-
-# Percentage of expected diagnoses referred for PDS in the provisional and revised years
-summary <- pds %>%
-  filter(fy %in% c(revised_fy, latest_fy)) %>%
-  group_by(fy) %>%
-  summarise(across(referrals:denominator, sum), .groups = "drop") %>%
-  left_join(
-    exp %>% filter(health_board == "Scotland") %>% select(-health_board),
-    by = "fy"
-  ) %>%
-  mutate(
-    inc_perc = referrals / diagnoses * 100,
-    year_perc = numerator / denominator * 100
-  ) %>%
-  mutate(across(contains("perc"),
-                ~ paste0(format(round_half_up(., 1), nsmall = 1), "%")))
-
-# Total referrals for each year in the publication and the year after
-summary_referrals <- dash_pds %>%
-  group_by(fy) %>%
-  summarise(referrals = sum(referrals), .groups = "drop")
-
-# Population estimates (65+) for each year and health board/IJB
-pop_65 <- pop_data %>%
+    test_output = test_output)) %>%
   filter(
-    age_grp != "All",
-    age_grp != "59 and Under",
-    age_grp != "60 to 64",
-    age_grp_2 == "All",
-    sex == "All"
+    geog == "Scotland",
+    demog == "none",
+    fy %in% c(fy_in_pub, next_fy)
   ) %>%
-  group_by(geog, year) %>%
-  summarise(pop_est = sum(pop_est), .groups = "drop")
-
-# Referral rates per 10,000 population (65+) for each year
-pds_all_rates <- summary_referrals %>%
-  mutate(year = as.numeric(substr(fy, 1, 4))) %>%
-  left_join(
-    pop_65 %>% filter(geog == "Scotland"),
-    by = "year") %>%
   mutate(
-    pop_rate_10000 = round_half_up(
-      referrals / pop_est * 10000, 1
-    )
+    refs = format(referrals, big.mark = ","),
+    perc_met = paste0(format(round_half_up(perc_met, 1), nsmall = 1), "%"),
+    exp_rate = paste0(format(round_half_up(exp_rate, 1), nsmall = 1), "%"),
+    rate = sprintf("%.1f", rate),
+    diagnosis_to_contact = round_half_up(as.numeric(diagnosis_to_contact))
   )
 
-# Total referrals for the year after the last in the publication
-referrals_next_fy <- summary_referrals %>%
-  filter(fy == next_fy) %>%
-  pull(referrals)
-
-# Percentage of referrals aged over 65 in publication years
-perc_65_plus <- dash_pds %>% 
-  filter(fy %in% fy_in_pub) %>%
-  summarise(
-    over65 = sum(referrals[!(age_grp %in% c("59 and Under", "60 to 64"))]),
-    total = sum(referrals)
-  ) %>%
-  mutate(perc_65 = round(over65/total * 100, 1)) %>%
-  pull(perc_65)
+perc_65_plus <- paste0(round(sum(summary$referrals_over_65)/sum(summary$referrals) * 100), "%")
 
 ```
 
@@ -190,15 +81,15 @@ The Data Quality section of the [publication report](https://publichealthscotlan
 # Main Points
 Figures presented in this release for `r latest_fy` and `r next_fy` are provisional and subject to revision in future publications.
 
-<Div custom-style = "Bullet 1">In `r next_fy` there were `r  referrals_next_fy` people newly diagnosed with dementia who were referred for dementia post-diagnostic support compared to `r summary %>% filter(fy == latest_fy) %>% pull(referrals)` in `r latest_fy` and `r summary %>% filter(fy == revised_fy) %>% pull(referrals)` in `r revised_fy`.</Div>
+<Div custom-style = "Bullet 1">In `r next_fy` there were `r  filter(summary, fy == next_fy)$refs` people newly diagnosed with dementia who were referred for dementia post-diagnostic support compared to `r filter(summary, fy == latest_fy)$refs` in `r latest_fy` and `r filter(summary, fy == revised_fy)$refs` in `r revised_fy`.</Div>
 
-<Div custom-style = "Bullet 1">The rate of referral in `r next_fy` was `r  pds_all_rates %>% filter(fy == next_fy) %>% pull(pop_rate_10000)` per 10,000 population (aged 65 and over). In `r latest_fy` and `r next_fy` the rate of referral was `r pds_all_rates %>% filter(fy == latest_fy) %>% pull(pop_rate_10000)` and `r pds_all_rates %>% filter(fy == revised_fy) %>% pull(pop_rate_10000)` respectively.</Div>
+<Div custom-style = "Bullet 1">The rate of referral in `r next_fy` was `r filter(summary, fy == next_fy)$rate` per 10,000 population (aged 65 and over). In `r latest_fy` and `r next_fy` the rate of referral was `filter(summary, fy == latest_fy)$rate` and `r filter(summary, fy == revised_fy)$rate` respectively.</Div>
 
-<Div custom-style = "Bullet 1">The average (median) time from diagnosis to first contact by a PDS practitioner was `r data_wait %>% filter(health_board == "Scotland",fy == next_fy,sex=="All", simd == "All") %>% pull(median_diagnosis_to_contact)` days in `r next_fy` compared to `r data_wait %>% filter(health_board == "Scotland",fy == latest_fy,sex=="All", simd == "All") %>% pull(median_diagnosis_to_contact)` days in `r latest_fy` and `r data_wait %>% filter(health_board == "Scotland",fy == revised_fy,sex=="All", simd == "All") %>% pull(median_diagnosis_to_contact)` days in `r revised_fy`.</Div>
+<Div custom-style = "Bullet 1">The average (median) time from diagnosis to first contact by a PDS practitioner was `r filter(summary, fy == next_fy)$diagnosis_to_contact` days in `r next_fy` compared to `r filter(summary, fy == latest_fy)$diagnosis_to_contact` days in `r latest_fy` and `r filter(summary, fy == revised_fy)$diagnosis_to_contact` days in `r revised_fy`.</Div>
 
-<Div custom-style = "Bullet 1">For element one of the LDP standard, `r summary %>% filter(fy == latest_fy) %>% pull(inc_perc)` of people estimated to be newly diagnosed with dementia in Scotland in `r latest_fy` were referred for post-diagnostic support, compared to `r summary %>% filter(fy == revised_fy) %>% pull(inc_perc)`  in `r revised_fy`. </Div>
+<Div custom-style = "Bullet 1">For element one of the LDP standard, `r filter(summary, fy == latest_fy)$exp_rate` of people estimated to be newly diagnosed with dementia in Scotland in `r latest_fy` were referred for post-diagnostic support, compared to `r filter(summary, fy == revised_fy)$exp_rate`  in `r revised_fy`. </Div>
 
-<Div custom-style = "Bullet 1">For element two of the LDP standard, of those referred in `r latest_fy` for post-diagnostic support, `r summary %>% filter(fy == latest_fy) %>% pull(year_perc)` received a minimum of one year’s support. This is similar to the percentage (`r summary %>% filter(fy == revised_fy) %>% pull(year_perc)`) achieved in `r revised_fy`.</Div>
+<Div custom-style = "Bullet 1">For element two of the LDP standard, of those referred in `r latest_fy` for post-diagnostic support, `r filter(summary, fy == latest_fy)$perc_met` received a minimum of one year’s support. This is similar to the percentage (`r filter(summary, fy == revised_fy)$perc_met`) achieved in `r revised_fy`.</Div>
 
 \newpage
 
@@ -233,18 +124,16 @@ knitr::include_graphics(
 
 The Scottish Government and the Convention of Scottish Local Authorities (COSLA) co-published their [new dementia strategy for Scotland: Everyone's Story](https://www.gov.scot/publications/new-dementia-strategy-scotland-everyones-story/) in May 2023. This strategy builds on previous strategies and continues to recognise the importance of dementia post-diagnostic support and the outcomes for people living with dementia.
 
-In order to effectively monitor the delivery of PDS a national local delivery plan (LDP) standard was introduced in January 2015. This release reports on the LDP standard. Data are presented by financial year of diagnosis 2016/17 to 2023/24, on people diagnosed with dementia who were referred for dementia post diagnosis support and of these how many people received up to 12 months support.
+In order to effectively monitor the delivery of PDS a national local delivery plan (LDP) standard was introduced in January 2015. This release reports on the LDP standard. Data are presented by financial year of diagnosis 2016/17 to `r latest_fy`, on people diagnosed with dementia who were referred for dementia post diagnosis support and of these how many people received up to 12 months support.
 <!-- This included the commitment to extend and embed dementia post-diagnostic support (PDS). In order to effectively monitor the delivery of PDS a national [local delivery plan (LDP) standard](https://www.gov.scot/About/Performance/scotPerforms/NHSScotlandperformance/Dementia-LDP) was introduced for all people newly diagnosed with dementia to receive a minimum of one year’s PDS.  -->
 
-Part of the LDP standard calculation requires the number of referrals for PDS to be compared against the estimated number of people newly diagnosed with dementia each year. Health Board level estimates of people newly diagnosed with dementia (incidence) used for this calculation, for financial years 2016/17 to 2020/21, are from the paper [‘Estimated and Projected Diagnosis Rates for Dementia in Scotland 2014-2020’](https://www.gov.scot/publications/estimated-projected-diagnosis-rates-dementia-scotland-2014-2020/) published by the Scottish Government in 2016. For financial years 2021/22, 2022/23 and 2023/24 the rates referenced in 
-this paper were used to create national, age specific rates of dementia incidence per 1,000 
-population which were then applied to the National Records of Scotland (NRS) Mid-2021, Mid-2022 and Mid-2023 Population Estimates to obtain the dementia incidence estimates.
+Part of the LDP standard calculation requires the number of referrals for PDS to be compared against the estimated number of people newly diagnosed with dementia each year. Health Board level estimates of people newly diagnosed with dementia (incidence) used for this calculation, for financial years 2016/17 to 2020/21, are from the paper [‘Estimated and Projected Diagnosis Rates for Dementia in Scotland 2014-2020’](https://www.gov.scot/publications/estimated-projected-diagnosis-rates-dementia-scotland-2014-2020/) published by the Scottish Government in 2016. For financial years 2021/22, 2022/23 and 2023/24 the rates referenced in this paper were used to create national, age specific rates of dementia incidence per 1,000 population which were then applied to the National Records of Scotland (NRS) Mid-2021, Mid-2022 and Mid-2023 Population Estimates to obtain the dementia incidence estimates.
 
 For the rate of referral per 10,000 population, the population aged 65 and over is used, as we know approximately `r perc_65_plus`% of people referred for PDS between 2016/17 and `r next_fy`  were aged 65 and over at the time of diagnosis. 
 
-The data presented in the publication for the years 2022/23 to 2024/25 is from the PHS quarterly dementia post-diagnostic support dataset submitted by NHS Boards as at 31 December 2025.
+The data presented in the publication for the years `r revised_fy` to `r next_fy` is from the PHS quarterly dementia post-diagnostic support dataset submitted by NHS Boards as at `r format(end_date, "%d %B %Y")`.
 
-<!-- NHS Boards provide quarterly data submissions to PHS, in line with data definitions effective 1 April 2019, on individuals diagnosed with dementia and referred for post-diagnostic support within their local areas. This dataset forms the basis of the LDP standard calculation. For this report, the Scotland level error rate `r glue_collapse(err$text, sep = ", ", last = " and ")`. -->
+<!-- NHS Boards provide quarterly data submissions to PHS, in line with data definitions effective 1 April 2019, on individuals diagnosed with dementia and referred for post-diagnostic support within their local areas. This dataset forms the basis of the LDP standard calculation. -->
 
 <!-- The figures presented for 2019/20 and 2020/21 include the total number of people referred to  -->
 <!-- PDS across all partnership areas however due to data quality issues Aberdeen City data is not  -->

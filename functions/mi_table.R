@@ -100,9 +100,8 @@ mi_table <- function(
     
     } else if (measure == "perc_met"){
       data <- data %>%
-        select(key, fy, geog, name, all_of(demog), referrals, perc_met) %>% 
+        select(key, fy, geog, name, all_of(demog), ref_excl_ong, perc_met) %>% 
         rename_columns() %>%
-        rename("Number of Referrals" = "Total Referrals") %>%
         pivot_longer(names_to = " ", cols = c("Number of Referrals", "% Met Standard/Exempt")) %>%
         pivot_wider(names_from = all_of(demog_name), values_from = "value") %>%
         mutate(
@@ -160,13 +159,14 @@ mi_table <- function(
         "wait_breakdown" = c(
           "diagnosis_to_referral", "perc_allocated", "referral_to_allocation",
           "perc_contacted", "allocation_to_contact", "diagnosis_to_contact"),
-        "not_met" = c("perc_not_met", "not_met", grep("fail", names(data), value = TRUE)),
-        "ongoing" = grep("ongoing", names(data), value = TRUE),
+        "not_met" = c("perc_not_met", "not_met", "fail_start_over_12", 
+                      "fail_not_started_over_12", "fail_term_before_11", "fail_term_before_contact"),
+        "ongoing" = c("perc_ongoing", "ongoing", "ongoing_not_started_under_12", "ongoing_under_12"),
         "exempt" = c("perc_exempt", "exempt"),
         "uptake" = c("perc_uptake_decision", "perc_accepted"),
         "no_contact" = c(
-          "no_contact_12", "perc_no_contact_12", "termination_before_contact",
-          "perc_termination_before_contact")
+          "perc_no_contact_12", "no_contact_12", "perc_termination_before_contact",
+          "termination_before_contact")
       )
 
       data <- data %>% 

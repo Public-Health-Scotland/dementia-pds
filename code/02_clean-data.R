@@ -104,12 +104,9 @@ for (year in finalised_years){
   }
 }
 
-# List all years included in the finalised data
-finalised_data_years <- unique(extract_fin_year(finalised_data$dementia_diagnosis_confirmed_date))
-
 # Remove years included in the finalised data from the current submission
 pds <- pds %>% 
-  dplyr::filter(!extract_fin_year(dementia_diagnosis_confirmed_date) %in% finalised_data_years)
+  dplyr::filter(!extract_fin_year(dementia_diagnosis_confirmed_date) %in% finalised_years)
 
 # Add finalised data to current submission
 pds <- bind_rows(finalised_data, pds)

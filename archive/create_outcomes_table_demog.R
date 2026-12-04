@@ -18,9 +18,9 @@ create_outcomes_table_demog <- function(data, measure, demog, geog_filter, dropd
     data <- data %>% 
       mutate(
         perc_met = ifelse(!is.na(perc_met), paste0(perc_met, "%"), "-"), 
-        refs = ifelse(!is.na(refs), format(refs, big.mark = ","), "-")) %>% 
-      pivot_longer(cols = c("refs", "perc_met"), names_to = " ", values_to = "outcome") %>%
-      mutate(` ` = ifelse(` ` == "refs", "Number of Referrals (excludes PDS Ongoing)", "% Met Standard/Exempt")) %>%
+        ref_excl_ong = ifelse(!is.na(ref_excl_ong), format(ref_excl_ong, big.mark = ","), "-")) %>% 
+      pivot_longer(cols = c("ref_excl_ong", "perc_met"), names_to = " ", values_to = "outcome") %>%
+      mutate(` ` = ifelse(` ` == "ref_excl_ong", "Number of Referrals (excludes PDS Ongoing)", "% Met Standard/Exempt")) %>%
       filter(name %in% geog_filter) %>%
       pivot_wider(names_from = {{ demog }}, values_from = {{ measure }}) %>%
       mutate(key = paste0(fy, geog)) %>%
