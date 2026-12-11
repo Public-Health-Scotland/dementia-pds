@@ -5,6 +5,9 @@ plot_trend_demog <- function(
     scales = NULL,
     facet_space = 6) {
   
+  # Set Scotland measure based on selected measure
+  scot_measure <- paste0("scot_", measure)
+  
   # Set colours and demographic label
   if (demog == "age_grp_2") {
     colours <- c("#6B5C85", "#0078D4", "#1E7F84")
@@ -29,15 +32,48 @@ plot_trend_demog <- function(
   
   plot <- ggplot(data, aes(
     x = fy,
-    y = .data[[measure]],
-    group = geog,
-    linetype = if_else(geog == "Scotland", "Scotland", "Other"),
-    colour = .data[[demog]])) +
+    colour = .data[[demog]]
+  )) +
+    
+    # Local geography points
     geom_point(aes(
+      y = .data[[measure]],
+      group = geog,
       text = paste0(
-        geog, "<br>", fy, "<br>", demog_text, .data[[demog]], "<br>", measure_text, 
-        round(.data[[measure]], 1), if_else(measure == "perc_met", "%", "")))) +
-    geom_line() +
+        geog, "<br>",
+        fy, "<br>",
+        demog_text, .data[[demog]], "<br>",
+        measure_text,
+        round(.data[[measure]], 1),
+        if_else(measure == "perc_met", "%", "")
+      )
+    )) +
+    
+    # Local geography solid lines
+    geom_line(aes(
+      y = .data[[measure]],
+      group = geog
+    ), linetype = "solid") +
+    
+    # Scotland points
+    geom_point(aes(
+      y = .data[[scot_measure]],
+      group = 1,
+      text = paste0(
+        "Scotland", "<br>",
+        fy, "<br>",
+        demog_text, .data[[demog]], "<br>",
+        measure_text,
+        round(.data[[scot_measure]], 1),
+        if_else(measure == "perc_met", "%", "")
+      )
+    )) +
+    
+    # Scotland dashed lines
+    geom_line(aes(
+      y = .data[[scot_measure]],
+      group = 1
+    ), linetype = "dashed") +
     labs(title = "", x = "", y = str_replace(measure_text, ": ", ""), 
          colour = NULL, linetype = NULL) +
     scale_y_continuous(
@@ -50,9 +86,6 @@ plot_trend_demog <- function(
       }) +
     scale_x_discrete(breaks = everyother) +
     scale_colour_manual(values = colours) +
-    scale_linetype_manual(values = c(
-      "Scotland" = "dashed",
-      "Other" = "solid")) +
     facet_wrap(vars(.data[[demog]]), ncol = 5, scales = scales) +
     theme_dementia(xangle = 45) +
     theme(

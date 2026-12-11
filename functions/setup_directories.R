@@ -796,14 +796,6 @@ get_pub_output_path <- function(output_name = c("pub_summary",
 
 
 #' @param type Character string specifying the required figure:
-#' \describe{
-#'   \item{`"c1"`}{Incidence by Health Board.}
-#'   \item{`"c2"`}{12 month trend by Health Board.}
-#'   ...
-#'   \item{`"c14"`}{Waiting times trend chart.}
-#'   \item{`"summary"`}{Summary infographic chart.}
-#'   \item{`"twitter"`}{Social media summary chart.}
-#' }
 #'
 #' @param pub_date A Date object representing the publication date.
 #'

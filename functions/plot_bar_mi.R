@@ -1,4 +1,4 @@
-plot_bar_mi <- function(data, line_data, x, y, autorange = TRUE){
+plot_bar_mi <- function(data, line_data, x, y, autorange_y = FALSE, autorange_x = FALSE){
   
   y_name <- rlang::as_name(rlang::ensym(y))
   
@@ -51,9 +51,11 @@ plot_bar_mi <- function(data, line_data, x, y, autorange = TRUE){
         'select2d', 'lasso2d', 'zoomIn2d', 'zoomOut2d', 
         'autoScale2d', 'toggleSpikelines', 'hoverCompareCartesian', 
         'hoverClosestCartesian', 'toImage'), 
-      displaylogo = F, editable = F) %>%
+      displaylogo = F, 
+      editable = F) %>%
     layout(
-      yaxis = list(autorange = autorange),
+      yaxis = list(autorange = autorange_y),
+      xaxis = list(autorange = autorange_x),
       legend = list(orientation = "h", x = 0.5 , y = -0.7, xanchor = "center", yanchor = "bottom"),
       margin = list(l = -10, b = 30, t = 30)) # to avoid labels getting cut out 
 }

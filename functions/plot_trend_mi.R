@@ -1,11 +1,5 @@
-plot_trend_mi <- function(data,
-                       measure,
-                       x = "",
-                       y = "",
-                       colours = phs_colours_core,
-                       measure_text = "",
-                       Scotland = FALSE,
-                       percentage = FALSE) {
+plot_trend_mi <- function(data, measure, x = "", y = "", colours = phs_colours_core, measure_text = "",
+                          Scotland = FALSE, percentage = FALSE, autorange_y = FALSE, autorange_x = FALSE) {
   
   plot <- data %>%
     ggplot(aes(
@@ -75,6 +69,8 @@ plot_trend_mi <- function(data,
       editable = FALSE
     ) %>%
     layout(
+      yaxis = list(autorange = autorange_y),
+      xaxis = list(autorange = autorange_x),
       legend = list(
         orientation = "h",
         x = 0.5,

@@ -1,7 +1,7 @@
 format_numbers <- function(data){
-  rate_cols <- str_subset(names(data), "rate")
+  rate_cols <- rate_cols <- setdiff(str_subset(names(data), "rate"), "exp_rate")
   time_cols <- str_subset(names(data), "_to_")
-  perc_cols <- str_subset(names(data), "perc|fail_|ongoing_|exempt_")
+  perc_cols <- str_subset(names(data), "perc|exp_rate|fail_|ongoing_|exempt_")
   num_cols <- setdiff(names(data), c(rate_cols, time_cols, perc_cols, names(data)[!sapply(data, is.numeric)]))
   
   data %>%

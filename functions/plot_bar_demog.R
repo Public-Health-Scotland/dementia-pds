@@ -1,4 +1,4 @@
-plot_bar_demog <- function(data, x, y, demog, autorange = TRUE) {
+plot_bar_demog <- function(data, x, y, demog, autorange_y = FALSE, autorange_x = TRUE) {
   
   # Get underlying data for calculations
   raw_data <- if (inherits(data, "SharedData")) {
@@ -48,7 +48,7 @@ plot_bar_demog <- function(data, x, y, demog, autorange = TRUE) {
         colors = colours,
         hovertemplate = paste0(
           "%{x} <br>",
-          "%{meta} <br>",
+          if (x != "fy") "%{meta} <br>" else "",
           text_label1, ": %{hovertext} <br>",
           text_label2
         )
@@ -66,7 +66,7 @@ plot_bar_demog <- function(data, x, y, demog, autorange = TRUE) {
           xaxis = list(
             title = "",
             showline = FALSE,
-            autorange = TRUE,
+            autorange = autorange_x,
             linecolor = "#b3b3b3",
             categoryorder = "array",
             categoryarray = c(
@@ -82,7 +82,8 @@ plot_bar_demog <- function(data, x, y, demog, autorange = TRUE) {
             } else {
               ""
             },
-            autorange = autorange,
+            autorange = autorange_y,
+            ticksuffix = if (y == "perc_met") "%" else "",
             linecolor = "#b3b3b3",
             titlefont = list(size = 16)
           )

@@ -46,41 +46,6 @@ completeness_text <- case_when(
     paste0("The figures shown for ", sel_fy, " are currently provisional and subject to change in future versions of this report.")
 )
   
-################################################################################.
-# Data Quality Notes ----
-################################################################################.
-
-# Data quality notes - Aberdeen City
-ac_text <- case_when(
-  hb == "NHS Grampian" & sel_fy %in% c("2019/20", "2020/21") ~
-    paste0(" **Please note:** *Aberdeen City Health & Social Care Partnership changed to provide PDS in 2019 to an inhouse hybrid model. This change in model, and process of receiving referrals and recording, resulted in data quality issues for financial years 2019/20 and 2020/21. This should be taken into account when interpreting figures for Aberdeen City and NHS Grampian.*"),
-  TRUE ~ paste0(""))
-
-# Data quality notes - Perth & Kinross
-tay_text <- case_when(
-  hb == "NHS Tayside" & sel_fy %in% c("2018/19", "2019/20") ~
-    paste0(" **Please note:** *NHS Tayside experienced challenges in capturing and reporting on electronic system data within Perth & Kinross over the period 2018/19 to 2019/20. Despite local work undertaken to uncover the missing data, it has not been possible to fill this gap. Subsequent measures put in place have successfully allowed NHS Tayside to improve on data reporting from 2019 onwards.*"),
-  hb == "NHS Tayside" & sel_fy %in% c("2023/24", "2024/25", "2025/26", "2026/27") ~
-    paste0(" **Please note:** *PHS have identified issues with the data submitted by NHS Tayside for 2023/24, 2024/25 and 2025/26, which has resulted in some records showing as incorrectly having met the standard. NHS Tayside has informed PHS that these data issues will be rectified once they have completed the migration to a new IT system. Due to the IT migration NHS Tayside have been unable to submit data from all areas for 2025/26 Q3 and Q4 and 2026/27 Q1 and Q2.*"), 
-  TRUE ~ paste0(""))
-  
-# Data quality notes - Orkney
-ork_text <- case_when(
-  hb == "NHS Orkney" & sel_fy %in% c("2022/23", "2023/24") ~
-    paste0(" **Please note:** *NHS Orkney had no referrals in 2022/23 (Q3 and Q4) and 2023/24 (Q1 and Q2) as they were unable to access a consultant psychiatrist.*"),
-  TRUE ~ paste0(""))
-  
-# Data quality notes - Shetland
-shet_text <- case_when(
-  hb == "NHS Shetland" & sel_fy %in% c("2022/23", "2023/24") ~
-    paste0(" **Please note:** *NHS Shetland did not have a PDS worker in post from 2022/23 Q1 through 2023/24 Q3. As a result not all people referred to PDS could be allocated or contacted by a PDS worker within 12 months of diagnosis, hence they have been recorded as not having met the standard. A PDS worker was assigned in 2023/24 Q4 and the PDS service in Shetland has resumed.*"), 
-  TRUE ~ paste0(""))
-    
-# Data quality notes - Grampian
-gramp_text <- case_when(
-  hb == "NHS Grampian" & sel_fy %in% c("2023/24", "2024/25", "2025/26") ~
-    paste0(" **Please note:** *In 2025/26 Q4 submission the numbers reported for  2023/24, 2024/25 and 2025/26 by NHS Grampian are lower than those reported than in previous quarters. PHS are working with the Board to investigate and resolve this.*"), 
-  TRUE ~ paste0(""))
 ```
 
 Sidebar {.sidebar}
@@ -150,15 +115,7 @@ Row
 
 `r completeness_text`
 
-`r ac_text`
-
-`r tay_text`
-
-`r shet_text`
-
-`r ork_text`
-
-`r gramp_text`
+`r subpage_data_quality_notes`
 
 Row `r if(complete_year == FALSE)"{.hidden}"` 
 ----------------------------------------------------------------------

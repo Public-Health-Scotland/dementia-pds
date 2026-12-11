@@ -1,10 +1,40 @@
 Age Groups {data-navmenu="Demographics"}
 =================================================
 
-```{r age-data}
+```{r data}
 
-pds_age <- pds %>% filter(demog == "age", referrals > 0)
+# Base demographic data (adds a column for Scotland totals)
+demog_data <- full_join(
+  pds %>% 
+    filter(demog != "none") %>% 
+    mutate(), 
+  pds %>% 
+    filter(geog == "Scotland", demog != "none") %>% 
+    select(
+      fy, demog, age_grp_2, sex, simd, 
+      scot_rate = rate, 
+      scot_perc_met = perc_met))
+
+# Age Data
+pds_age <- demog_data %>% filter(demog == "age", referrals > 0)
 pds_age_ldp <- pds_age %>% filter(fy %in% full_years)
+
+# Sex Data
+pds_sex <- demog_data %>% filter(demog == "sex", referrals > 0)
+pds_sex_ldp <- pds_sex %>% filter(fy %in% full_years)
+
+# SIMD Data
+pds_simd <- demog_data %>% filter(demog == "simd", referrals > 0)
+pds_simd_ldp <- pds_simd %>% filter(fy %in% full_years)
+
+# Legend Data (for trend plots)
+geogs <- unique(pds$geog)
+legend_data <- bind_rows(
+tibble(geog = geogs, legend = geogs),
+tibble(geog = geogs[geogs != "Scotland"], legend = "Scotland")) %>%
+  mutate(x = 1, y = 0, 
+         legend = factor(legend, levels = c(
+           setdiff(geogs, "Scotland"), "Scotland")))
 
 ```
 
@@ -103,7 +133,8 @@ plot_bar_demog(
   data = rates_df_age_ijb, 
   x = "geog", 
   y = "rate", 
-  demog = "age_grp_2")
+  demog = "age_grp_2",
+  autorange_y = TRUE)
 
 ```
 
@@ -121,8 +152,8 @@ mi_table(pds, table = "demog", measure = "rate", geog_filter = c("scot", "ijb"),
 # Dynamic Plot Data (Age-Stratified Referral Rates by Health Board)
 rates_df_age_hb <- SharedData$new(
   pds_age %>%
-    filter(name %in% c("scot", "health_board")) %>%
-    mutate(key = paste0(fy, geog)), 
+    filter(name %in% c("scot", "health_board")) %>% 
+    mutate(key = fy),
   key = ~key, 
   group = "ratesagehb")
 
@@ -134,17 +165,8 @@ rates_filter_age_hb_fy <- filter_select(
   sharedData = rates_df_age_hb,
   multiple = FALSE)
 
-# Dropdown (Health Board)
-rates_filter_age_hb_hb <- filter_select(
-  id = "filter_age_rate_hb_geog",
-  label = "Select Health Board(s):",
-  group = ~geog,
-  sharedData = rates_df_age_hb,
-  multiple = TRUE)
-
 # Layout
 bscols(widths = c(1, 5, NA), NULL, rates_filter_age_hb_fy, NULL)
-bscols(widths = c(1, 10, NA), NULL, rates_filter_age_hb_hb, NULL)
 
 ```
 
@@ -157,7 +179,8 @@ plot_bar_demog(
   data = rates_df_age_hb, 
   x = "geog", 
   y = "rate", 
-  demog = "age_grp_2")
+  demog = "age_grp_2",
+  autorange_y = TRUE)
 
 ```
 
@@ -174,8 +197,7 @@ mi_table(pds, table = "demog", measure = "rate", geog_filter = c("scot", "health
 
 # Dynamic Plot Data (Age-Stratified Referral Rates Trend)
 rates_df_age_trend <- SharedData$new(
-  pds_age %>%
-    bind_rows(pds_age %>% filter(name =="scot")),
+  pds_age,
   key = ~geog, 
   group = "ratesagetrend")
 
@@ -352,8 +374,8 @@ mi_table(pds, table = "demog", measure = "perc_met", geog_filter = c("scot", "ij
 # Dynamic Plot Data (Age-Stratified Outcomes by Health Board)
 outcomes_df_age_hb <- SharedData$new(
   pds_age_ldp %>%
-    filter(name %in% c("scot", "health_board")) %>%
-    mutate(key = paste0(fy, geog)), 
+    filter(name %in% c("scot", "health_board")) %>% 
+    mutate(key = fy),
   key = ~key, 
   group = "outcomesagehb")
 
@@ -365,17 +387,8 @@ outcomes_filter_age_hb_fy <- filter_select(
   sharedData = outcomes_df_age_hb,
   multiple = FALSE)
 
-# Dropdown (Health Board)
-outcomes_filter_age_hb_hb <- filter_select(
-  id = "filter_age_outcome_hb_geog",
-  label = "Select Health Board(s):",
-  group = ~geog,
-  sharedData = outcomes_df_age_hb,
-  multiple = TRUE)
-
 # Layout
 bscols(widths = c(1, 5, NA), NULL, outcomes_filter_age_hb_fy, NULL)
-bscols(widths = c(1, 10, NA), NULL, outcomes_filter_age_hb_hb, NULL)
 
 ```
 
@@ -405,10 +418,8 @@ mi_table(pds, table = "demog", measure = "perc_met", geog_filter = c("scot", "he
 
 # Dynamic Plot Data (Age-Stratified Outcomes Trend)
 outcomes_df_age_trend <- SharedData$new(
-  pds_age_ldp %>% 
-    bind_rows(pds_age_ldp %>% filter(geog == "Scotland")) %>%
-    distinct(),
-  key = ~geog, 
+  pds_age_ldp,
+  key = ~geog,
   group = "outcomesagetrend")
 
 # Dropdown (IAA/Health Board/Scotland)
@@ -417,7 +428,8 @@ outcomes_filter_age_trend <- filter_select(
   label = "Select Integration Authority Area or Health Board:",
   group = ~geog,
   sharedData = outcomes_df_age_trend,
-  multiple = FALSE)
+  multiple = FALSE
+)
 
 # Layout
 bscols(widths = c(1, 5, NA), NULL, outcomes_filter_age_trend, NULL)
@@ -431,7 +443,7 @@ bscols(widths = c(1, 5, NA), NULL, outcomes_filter_age_trend, NULL)
 # Dynamic Legend Data (Age-Stratified Referral Rates Trend)
 legend_data_age_outcomes <- SharedData$new(
   legend_data,
-  key = ~geog, 
+  key = ~geog,
   group = "outcomesagetrend")
 
 # Layout
@@ -461,13 +473,6 @@ mi_table(pds, table = "demog_trend", measure = "perc_met", years = full_years, d
 
 Gender {data-navmenu="Demographics"}
 =================================================
-
-```{r sex-data}
-
-pds_sex <- pds %>% filter(demog == "sex", referrals > 0)
-pds_sex_ldp <- pds_sex %>% filter(fy %in% full_years)
-
-```
 
 Sidebar - gender rates {.sidebar}
 -----------------------------------------------------------------------
@@ -566,7 +571,7 @@ plot_bar_demog(
   x = "geog", 
   y = "rate", 
   demog = "sex",
-  autorange = FALSE)
+  autorange_y = FALSE)
 
 ```
 
@@ -581,11 +586,11 @@ mi_table(pds, table = "demog", measure = "rate", geog_filter = c("scot", "ijb"),
 
 ```{r dropdown-hb-sex-pop}
 
-# Dynamic Plot Data (Se-Stratified Referral Rates by Health Board)
+# Dynamic Plot Data (Sex-Stratified Referral Rates by Health Board)
 rates_df_sex_hb <- SharedData$new(
   pds_sex %>%
     filter(name %in% c("scot", "health_board")) %>%
-    mutate(key = paste0(fy, geog)), 
+    mutate(key = fy),
   key = ~key, 
   group = "ratessexhb")
 
@@ -597,17 +602,8 @@ rates_filter_sex_hb_fy <- filter_select(
   sharedData = rates_df_sex_hb,
   multiple = FALSE)
 
-# Dropdown (Health Board)
-rates_filter_sex_hb_hb <- filter_select(
-  id = "filter_sex_rate_hb_geog",
-  label = "Select Health Board(s):",
-  group = ~geog,
-  sharedData = rates_df_sex_hb,
-  multiple = TRUE)
-
 # Layout
 bscols(widths = c(1, 5, NA), NULL, rates_filter_sex_hb_fy, NULL)
-bscols(widths = c(1, 10, NA), NULL, rates_filter_sex_hb_hb, NULL)
 
 ```
 
@@ -620,8 +616,7 @@ plot_bar_demog(
   data = rates_df_sex_hb, 
   x = "geog", 
   y = "rate", 
-  demog = "sex",
-  autorange = FALSE)
+  demog = "sex")
 
 ```
 
@@ -638,9 +633,7 @@ mi_table(pds, table = "demog", measure = "rate", geog_filter = c("scot", "health
 
 # Dynamic Plot Data (Sex-Stratified Referral Rates Trend)
 rates_df_sex_trend <- SharedData$new(
-  pds_sex %>%
-    bind_rows(pds_sex %>% filter(geog == "Scotland")) %>%
-    distinct(),
+  pds_sex,
   key = ~geog, 
   group = "ratessextrend")
 
@@ -814,7 +807,7 @@ mi_table(pds, table = "demog", measure = "perc_met", geog_filter = c("scot", "ij
 outcomes_df_sex_hb <- SharedData$new(
   pds_sex_ldp %>%
     filter(name %in% c("scot", "health_board")) %>%
-    mutate(key = paste0(fy, geog)), 
+    mutate(key = fy),
   key = ~key, 
   group = "outcomessexhb")
 
@@ -826,17 +819,8 @@ outcomes_filter_sex_hb_fy <- filter_select(
   sharedData = outcomes_df_sex_hb,
   multiple = FALSE)
 
-# Dropdown (Health Board)
-outcomes_filter_sex_hb_hb <- filter_select(
-  id = "filter_sex_outcome_hb_geog",
-  label = "Select Health Board(s):",
-  group = ~geog,
-  sharedData = outcomes_df_sex_hb,
-  multiple = TRUE)
-
 # Layout
 bscols(widths = c(1, 5, NA), NULL, outcomes_filter_sex_hb_fy, NULL)
-bscols(widths = c(1, 10, NA), NULL, outcomes_filter_sex_hb_hb, NULL)
 
 ```
 
@@ -866,9 +850,7 @@ mi_table(pds, table = "demog", measure = "perc_met", geog_filter = c("scot", "he
 
 # Dynamic Plot Data (Sex-Stratified Outcomes Trend)
 outcomes_df_sex_trend <- SharedData$new(
-  pds_sex_ldp %>% 
-    bind_rows(pds_sex_ldp %>% filter(geog == "Scotland")) %>%
-    distinct(),
+  pds_sex_ldp,
   key = ~geog, 
   group = "outcomessextrend")
 
@@ -922,13 +904,6 @@ mi_table(pds, table = "demog_trend", measure = "perc_met", years = full_years, d
 
 Deprivation (SIMD) {data-navmenu="Demographics"}
 =====================================
-
-```{r simd-data}
-
-pds_simd <- pds %>% filter(demog == "simd", referrals > 0)
-pds_simd_ldp <- pds_simd %>% filter(fy %in% full_years)
-
-```
 
 Sidebar -simd rates{.sidebar}
 -----------------------------------------------------------------------
@@ -1025,7 +1000,8 @@ plot_bar_demog(
   data = rates_df_simd_ijb, 
   x = "geog", 
   y = "rate", 
-  demog = "simd")
+  demog = "simd",
+  autorange_y = TRUE)
 
 ```
 
@@ -1044,7 +1020,7 @@ mi_table(pds, table = "demog", measure = "rate", geog_filter = c("scot", "ijb"),
 rates_df_simd_hb <- SharedData$new(
   pds_simd %>%
     filter(name %in% c("scot", "health_board")) %>%
-    mutate(key = paste0(fy, geog)), 
+    mutate(key = fy),
   key = ~key, 
   group = "ratessimdhb")
 
@@ -1056,17 +1032,8 @@ rates_filter_simd_hb_fy <- filter_select(
   sharedData = rates_df_simd_hb,
   multiple = FALSE)
 
-# Dropdown (Health Board)
-rates_filter_simd_hb_hb <- filter_select(
-  id = "filter_simd_rate_hb_geog",
-  label = "Select Health Board(s):",
-  group = ~geog,
-  sharedData = rates_df_simd_hb,
-  multiple = TRUE)
-
 # Layout
 bscols(widths = c(1, 5, NA), NULL, rates_filter_simd_hb_fy, NULL)
-bscols(widths = c(1, 10, NA), NULL, rates_filter_simd_hb_hb, NULL)
 
 ```
 
@@ -1079,7 +1046,8 @@ plot_bar_demog(
   data = rates_df_simd_hb, 
   x = "geog", 
   y = "rate", 
-  demog = "simd")
+  demog = "simd",
+  autorange_y = TRUE)
 
 ```
 
@@ -1096,9 +1064,7 @@ mi_table(pds, table = "demog", measure = "rate", geog_filter = c("scot", "health
 
 # Dynamic Plot Data (SIMD-Stratified Referral Rates Trend)
 rates_df_simd_trend <- SharedData$new(
-  pds_simd %>%
-    bind_rows(pds_simd %>% filter(geog == "Scotland")) %>%
-    distinct(),
+  pds_simd,
   key = ~geog, 
   group = "ratessimdtrend")
 
@@ -1272,7 +1238,7 @@ mi_table(pds, table = "demog", measure = "perc_met", geog_filter = c("scot", "ij
 outcomes_df_simd_hb <- SharedData$new(
   pds_simd_ldp %>%
     filter(name %in% c("scot", "health_board")) %>%
-    mutate(key = paste0(fy, geog)), 
+    mutate(key = fy),
   key = ~key, 
   group = "outcomessimdhb")
 
@@ -1284,17 +1250,8 @@ outcomes_filter_simd_hb_fy <- filter_select(
   sharedData = outcomes_df_simd_hb,
   multiple = FALSE)
 
-# Dropdown (Health Board)
-outcomes_filter_simd_hb_hb <- filter_select(
-  id = "filter_simd_outcome_hb_geog",
-  label = "Select Health Board(s):",
-  group = ~geog,
-  sharedData = outcomes_df_simd_hb,
-  multiple = TRUE)
-
 # Layout
 bscols(widths = c(1, 5, NA), NULL, outcomes_filter_simd_hb_fy, NULL)
-bscols(widths = c(1, 10, NA), NULL, outcomes_filter_simd_hb_hb, NULL)
 
 ```
 
@@ -1324,10 +1281,7 @@ mi_table(pds, table = "demog", measure = "perc_met", geog_filter = c("scot", "he
 
 # Dynamic Plot Data (SIMD-Stratified Outcomes Trend)
 outcomes_df_simd_trend_1 <- SharedData$new(
-  pds_simd_ldp %>% 
-    arrange(desc(name)) %>%
-    bind_rows(pds_simd_ldp %>% filter(geog == "Scotland")) %>%
-    distinct(),
+  pds_simd_ldp,
   key = ~geog, 
   group = "outcomessimdtrend1")
 

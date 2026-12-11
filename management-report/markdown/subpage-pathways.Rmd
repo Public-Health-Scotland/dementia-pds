@@ -108,7 +108,8 @@ wait_plot_ijb <- plot_bar_mi(
   data = wait_df_ijb,
   line_data = wait_df_scot1,
   x = geog,
-  y = diagnosis_to_contact)
+  y = diagnosis_to_contact,
+  autorange_y = TRUE)
 
 # Layout
 bscols(widths = 12, div(style = css(width="98%", height="385px", marginBottom="-30px"), wait_plot_ijb))
@@ -162,7 +163,8 @@ wait_plot_hb <- plot_bar_mi(
   data = wait_df_hb,
   line_data = wait_df_scot2,
   x = geog,
-  y = diagnosis_to_contact)
+  y = diagnosis_to_contact,
+  autorange_y = TRUE)
 
 # Layout
 bscols(widths = 12, div(style = css(width="98%", height="385px", marginBottom="-30px"), wait_plot_hb))
@@ -209,7 +211,8 @@ wait_plot_trend <- plot_trend_mi(
   x ="Financial Year of Diagnosis", 
   y = "Median Wait (days)", 
   measure_text = "Average (median) days from diagnosis to first contact: ", 
-  colours = phs_colours_46)
+  colours = phs_colours_46,
+  autorange_y = TRUE)
 
 # Layout
 bscols(widths = 12, div(style = css(width="98%", height="385px"), wait_plot_trend))

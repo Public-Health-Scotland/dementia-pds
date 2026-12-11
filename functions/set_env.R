@@ -1,5 +1,6 @@
 set_env <- function(data = pds,
                     monthly_referrals = monthly_referrals,
+                    data_quality_notes = data_quality_notes,
                     hb,
                     year,
                     text = fy_21_22_to_current_text,
@@ -8,13 +9,36 @@ set_env <- function(data = pds,
   # Set new environment
   subpage_env <- new.env()
   
-  # Filter data for selected Health Board and FY
+  # Helper function to format data quality notes
+  format_data_quality_notes <- function(data, fy, board = NULL) {
+    notes <- data %>%
+      filter(
+        str_detect(coalesce(years, ""), fixed(fy)),
+        !is.na(note),
+        str_trim(note) != "")
+    
+    if (!is.null(board)) {
+      notes <- notes %>%
+        filter(health_board == board)
+    }
+    
+    notes %>%
+      mutate(
+        formatted_note = paste0(
+          "**Please note:** *", note, "*")) %>%
+      pull(formatted_note) %>%
+      paste(collapse = "\n\n")
+  }
+  
+  # Filter data and notes for selected Health Board and FY
   if (hb == "Scotland") {
     subpage_data <- data %>% 
       filter(fy == year, demog == "none")
+    subpage_data_quality_notes <- format_data_quality_notes(data_quality_notes, year)
   } else {
     subpage_data <- data %>% 
       filter(fy == year, board == hb, demog == "none")
+    subpage_data_quality_notes <- format_data_quality_notes(data_quality_notes, year, hb)
   }
   
   # Get expected diagnoses figure for selected Health Board and FY
@@ -24,6 +48,7 @@ set_env <- function(data = pds,
   # Assign objects to subpage environment
   assign("subpage_data", subpage_data, subpage_env)
   assign("subpage_monthly_referrals", subpage_monthly_referrals, subpage_env)
+  assign("subpage_data_quality_notes", subpage_data_quality_notes, subpage_env)
   assign("hb", hb, subpage_env)
   assign("sel_fy", year, subpage_env)
   assign("fy_21_22_to_current_text", text, subpage_env)

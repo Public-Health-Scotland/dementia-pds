@@ -90,7 +90,7 @@ mi_table <- function(
   # Percentage of referrals who received a minimum of one year’s PDS by Demographic
   else if (table == "demog"){
     data <- data %>% 
-      mutate(key = paste0(fy, geog))
+      mutate(key = ifelse("ijb" %in% geog_filter, paste0(fy, geog), fy))
     
     if (measure == "rate"){
       data <- data %>% 
