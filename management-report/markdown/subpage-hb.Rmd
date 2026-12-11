@@ -82,8 +82,10 @@ extract_fin_year(est_date2) | sel_fy == extract_fin_year(est_date3) | sel_fy == 
              "For financial years *`r fy_21_22_to_current_text`* the rates referenced in ", 
              "the report were used to create national, age specific rates of dementia incidence ",
              "per 1,000 population which were then applied to the National Records of ",
-             "Scotland (NRS) Mid-2021  (rebased), Mid-2022 and Mid-2023 Population Estimates to obtain the incidence estimates."),
-      TRUE ~ paste0(""))
+             "Scotland (NRS) Mid-2021  (rebased), Mid-2022 and Mid-2023 Population Estimates to obtain the incidence estimates.",
+
+" Population projections have been used to derive the incidence estimates for 2024/25 and 2025/26."),
+TRUE ~ paste0(""))
   
 
 # Data quality notes - Aberdeen City
@@ -132,7 +134,7 @@ extract_fin_year(est_date2) | sel_fy == extract_fin_year(est_date3) | sel_fy == 
               "2024/25 and 2025/26, which has resulted in some records showing as incorrectly having met the standard. ",
               "NHS Tayside has informed PHS that these data issues will be rectified once they have completed the ", 
               "migration to a new IT system. Due to the IT migration NHS Tayside have been unable to submit data from ",
-              "all areas for 2025/26 Q3 and Q4 and 2026/27 Q1.*"),
+              "all areas for 2025/26 Q3 and Q4 and 2026/27 Q1 and Q2.*"),
     TRUE ~ paste0(""))
   
   
@@ -167,7 +169,21 @@ extract_fin_year(est_date2) | sel_fy == extract_fin_year(est_date3) | sel_fy == 
               "and the PDS service in Shetland has resumed.*"), 
       TRUE ~ paste0(""))
   
-  
+ # Data Quality notes - NHS Forth Valley
+
+fv_date1 <- dmy(01042026)
+
+fv_text <-
+  case_when(
+    hb == "NHS Forth Valley" & sel_fy == extract_fin_year(fv_date1) ~
+      paste0(" ",
+             "**Please note:** ",
+             "PHS have identified one record submitted by NHS Forth Valley for 2026/27 ",
+             "that shows inconsistent dates. The reported dates resulted in this record ",
+             "showing as having met the standard. PHS have queried the dates with the ",
+             "Health Board and are expecting these to be rectified in future submissions."),
+    TRUE ~ paste0("")
+  ) 
   
   
 
@@ -249,6 +265,8 @@ Row
 `r shetland_text`
 
 `r orkney_text`
+
+`r fv_text`
 
 
 Row `r if(complete_year == FALSE)"{.hidden}"` 
